@@ -1,0 +1,126 @@
+# Bluesky Image/Video Download Button
+
+A powerful userscript for [bsky.app](https://bsky.app) that adds seamless download functionality for images and videos. Designed for **Tampermonkey** or **Violentmonkey**.
+
+> **Note:** This script is NOT compatible with Greasemonkey.
+
+## 🌟 Key Features
+
+*   **Universal Media Support:** Downloads **Images** and **Videos** at original quality — the exact file the author uploaded, fetched from their own server rather than a re-encoded copy. Videos always save as MP4 (Bluesky's streaming copies are capped at 720p; this isn't).
+*   **Smart Integration:**
+    *   **Single Download:** Adds a discreet download button (overlay) to every image and video.
+    *   **Batch Download:** Adds a "Download All" button to the post action bar (next to the bookmark button) that grabs every image/video in the post at once (most useful for multi-image posts).
+    *   **Quoted Post Support:** When a post contains a quoted post with media, a dialog lets you choose which post's media to download.
+*   **Lightbox Support:** The download button also appears on expanded (full-screen) images.
+*   **GIF Downloads (optional):** Bluesky stores GIFs as video, so by default a GIF downloads as an MP4. In Settings you can instead convert GIFs locally to a real **.gif** or a smaller **animated .webp** with frame-accurate timing (WebP needs a Chromium browser or Firefox 140+, and falls back to GIF otherwise). Conversions keep **every frame at full source resolution** — nothing is downscaled or dropped to save memory, so motion matches the original. A converted GIF gets its own colours for each frame, with no dot pattern laid over flat areas, and stores only what changes between frames. If a conversion is genuinely too large for your browser to build, or the GIF is longer than 60 seconds, it tells you, and the original MP4 is saved instead. Only GIFs are converted — regular videos always download as MP4.
+*   **ZIP Packaging:** When using "Download All" on a post with multiple items, they can be bundled into a named `.zip` file (enable in Settings). If the ZIP library can't load (blocked CDN), files download individually instead and you're told once.
+*   **Skip Duplicates (optional):** A Settings toggle (off by default) makes "Download All" skip items you've already downloaded.
+*   **Like on Download (optional):** A Settings toggle (off by default) likes a post once its media has downloaded successfully. It presses Bluesky's own like button, so it works with your logged-in session and nothing extra is stored or sent. Posts you've already liked are left alone, and quoted posts are skipped (their like button isn't on screen).
+*   **Pick Images (optional):** A Settings toggle (off by default) makes "Download All" on a multi-image post show the post's images, all selected — click any image to leave it out, then download just the ones you kept. Each image keeps the file name it would have had in a full download, and only what you picked is recorded in history. If you narrow the selection, your picks always download, even with "skip already-downloaded" on. Works together with Combine Images: with both on, the same dialog offers both, and the images you pick are the ones that get combined. A post with more than four images shows them as a grid of square thumbnails, five per row. Posts that also contain a video or GIF aren't offered the option.
+*   **Combine Images (optional):** A Settings toggle (off by default) makes "Download All" on a multi-image post ask whether to save the images separately or **combine them side by side into one image** — for panoramas posted as split tiles. The dialog shows the images numbered in the order they'll be joined, with a **Reverse the order** checkbox. The combined file is built in your browser from the original-quality images (JPEG unless every source is PNG; `<%img_num>` in the file name reads `combined`), and each image is recorded in history as downloaded. Posts that also contain a video or GIF aren't offered the option.
+*   **Post Info in Files (optional):** A Settings toggle (off by default) writes post info into each file it saves, so Windows File Explorer shows it in the file's properties (Properties → Details, or the same columns in Details view). It also goes into the standard photo-info fields that Mac and Linux photo tools use, in images and videos. Under the toggle, six dropdowns send each item to **Authors**, **Title** or **Comments**, or switch it **Off**: the poster's handle (default: Authors), the post ID (Title), the post's own posting time as a Unix timestamp in seconds (Comments), the same time as a local date and time in your own time zone, e.g. `2024-05-10 14:30:00` (Comments), the post's text with link facets written out as the full address (Comments), and the alt text of the images and videos (Comments). Items that share a field are written one per line in Comments, separated by ` · ` in Title and by `; ` in Authors; the two time items together read `1715347800 (2024-05-10 14:30:00)`; in Comments the alt text is labelled `Alt text:` (`Alt text 1:`, `Alt text 2:` … on a combined image, in the order the images are joined). Each field is cut at 4,000 characters, and a Comments value replaces any comment the file already carried. It covers images (JPEG, PNG), videos (MP4 — Explorer shows the Authors field as *Contributing artists* in Properties and as the Authors column in Details view), converted WebP animations (which need Microsoft's WebP Image Extension, and Explorer shows but can't edit them), files inside a ZIP and combined images; media from a quoted post carries the quoted post's own handle, ID, time and text, and nothing is written when that post can't be identified. GIFs saved as .gif can't hold these fields, so they save as before. Only a small block of text is added — nothing is re-encoded — and a file the script can't edit safely is saved exactly as it came.
+*   **Open a Post from a File (optional):** A Settings toggle (off by default) adds a button at the bottom of the left column, above the scroll-to-top button. Drop downloaded files on it, or click it to pick them, and the post each one came from opens in a new tab — worked out from the file name, the post info written into the file, or a post ID in the name.
+*   **Copy Share Link (optional):** A clipboard button in the post footer copies the post URL with your chosen domain (`bsky.app`, `fxbsky.app`, or a custom domain). Enable it in Settings.
+*   **Bulk Download:** The "Download All Visible Media" menu command downloads every pending item on screen. Post details are fetched in batches (25 at a time) rather than one request each, so a big batch starts quickly and stays well inside the API's limits. If the remaining request budget won't cover it, you're warned before it starts.
+*   **Visual Feedback:** Buttons turn into a **Green Checkmark** after a successful download. Loading spinner (blue) and error state (red) on failure. Video downloads show segment progress (e.g. `7/23`) in the corner HUD.
+*   **Retry Failures:** The corner HUD's failure count gets a **↻ retry** button next to it, which re-runs the downloads that failed (clicking the count itself dismisses it). Retrying a "Download All" button re-downloads that whole post unless "Skip already-downloaded items" is on.
+*   **Hover-Only Mode (optional):** Hide the overlay buttons until you hover over the image (Settings toggle).
+*   **Theme Aware:** Dialogs match Bluesky's own Light/Dim/Dark theme.
+*   **Download History:** Keeps track of what you've downloaded to prevent duplicates. The history viewer has a search box (filter by handle, name, post text, or post ID — text applies to downloads made from v2.6.2 on) plus **All / Photos / Videos + GIFs** filter chips that combine with the search, stays fast at any size by loading rows as you scroll, and reports rate limiting honestly — with the reset time — instead of guessing a post was deleted.
+    *   **History Viewer:** Inspect your download history via the Userscript menu command "View History". Previews open instantly from the copy saved at download time (author, text, thumbnails), so they still work for deleted posts.
+    *   **Bulk Delete:** Tick the checkbox on any rows and use **Delete Selected** to remove them (and their page buttons' green state) in one go.
+    *   **Backfill Details (optional):** A Settings toggle (off by default) fills in missing text/avatars/thumbnails for older entries. It trickles one request every 1.5s while the history viewer is open, stops the moment you close it, and stands down when the API budget runs low.
+    *   **Export & Import:** Back up your history to JSON and restore it later (buttons in the History viewer).
+*   **Diagnostics:** The "Copy Diagnostic Report" menu command copies script/browser/settings/rate-limit state to your clipboard for bug reports (no cookies or tokens are included).
+*   **Performance:** Uses `MutationObserver` to efficiently detect new posts without slowing down your browser.
+
+## ⌨️ Keyboard shortcuts
+
+An optional Settings toggle (**Settings → Buttons → Download with keyboard shortcuts**, off by default) downloads with two-key chords instead of the mouse. Press the second key within a second of the first:
+
+| | All media | One item |
+| :--- | :--- | :--- |
+| **This post** | `d` `d` | `d` `1` … `9`, `0` |
+| **Quoted post** | `Shift`+`D` `d` | `Shift`+`D` `1` … `9`, `0` |
+
+(`Shift`+`D` `Shift`+`D` does the same as `Shift`+`D` `d`.)
+
+*   **Ask which:** `d` `Shift`+`D` does what clicking **Download All** does — when a post and the post it quotes both have media, you're asked which one. `d` `d` takes the post's own media without asking (on a post that only quotes media, it takes that media, as a click does).
+*   **One item:** the digits count the post's images and videos in the order they appear: `1` is the first, `9` the ninth and `0` the tenth. The number row and the numpad both work, and Shift on the digit makes no difference.
+*   **Which post:** if you've moved to a post with the keyboard — the bluesky-shortcuts extension's `j` / `k`, or `Tab` — the keys act on that post for as long as it's on screen, until you move the mouse over another post; otherwise they act on the post under the mouse. A post that only scrolls under a mouse you aren't moving doesn't take over. Clicking something in a post doesn't pick it, even if you press keys afterwards: only moving with the keyboard does. The first key picks the post: the second one acts on that post only, even if you move the mouse or the selection in between.
+*   **Left alone:** the keys do nothing while you're typing in a text box, or while the photo viewer, the composer, another dialog or the script's own Downloads menu is open. A key that isn't part of a chord cancels it and goes to Bluesky as usual, and a button that is already downloading ignores the keys.
+*   **In the script's dialogs:** while the dialog that asks which post, or the image dialog, is open, it takes the keys itself and Bluesky gets none of them except `Esc`. In the first, `1` is this post, `2` is the quoted post and `Esc` cancels. In the image dialog, with Pick Images on, `1` … `0` pick or leave out that image and `A` selects or deselects them all; with Combine Images on, `R` reverses the order and `C` combines side by side; `Enter` downloads and `Esc` cancels. `Tab` and `Shift`+`Tab` move around the dialog, not the page behind it (after the last button the browser's own toolbar may take a turn). Closing a dialog leaves the page where it was.
+*   **Show the keys on the buttons:** an option that appears under the toggle, on by default. It draws each key as a small keycap on its button (`DD`, `D1`, `⇧D1` …) and in the dialogs, and lights up the keycaps of the post once its first key is down (in Windows High Contrast, in the system's highlight colour). In Hover-Only mode the buttons of the post the keys would act on show too, so you can read them. Turn it off for a plain look: the button's tooltip still tells you its keys.
+
+## ⚙️ Filename Customization
+
+You can customize how files are named by accessing the **Settings** menu.
+*   **How to access:** Click the **Downloads** item in Bluesky's left sidebar (just under Settings) and choose **Settings** or **History** — it follows Bluesky's Light, Dim and Dark themes. On phone-width layouts, which have no sidebar, use "Settings" / "View History" in your Userscript Manager menu.
+
+### Available Template Tags
+
+Use these placeholders in your pattern string to dynamically generate filenames:
+
+| Tag | Description | Example Output |
+| :--- | :--- | :--- |
+| `<%uname>` | Short username (handle) | `oh8` |
+| `<%username>` | Full username | `oh8.bsky.social` |
+| `<%handle>` | Short for .bsky.social, full for custom domains | `oh8` |
+| `<%display_name>` | Display name | `Oh Eight` |
+| `<%post_id>` | The unique Post ID | `3krmccyl4722w` |
+| `<%post_time>` | Timestamp of when the *post was created* | `1715347800000` |
+| `<%post_time:FORMAT>` | The post's date and time **in your own time zone** (see Readable Dates) | `2024-05-10 09.30.00` |
+| `<%timestamp>` | Timestamp of when *you downloaded it* | `1550557810891` |
+| `<%timestamp:FORMAT>` | The download date and time **in your own time zone** | `2026-10-04 14.05.33` |
+| `<%img_num>` | The index of the image in the post (0-3) | `0` |
+| `<%title>` | Alt text / Image description | `A cute cat` |
+| `<%width>` | Original width in pixels | `1920` |
+| `<%height>` | Original height in pixels | `1080` |
+| `<%original_ext>` | Original file format | `png` |
+
+### Readable Dates
+
+On their own, `<%post_time>` and `<%timestamp>` are long numbers (milliseconds). Add a format after a colon and either one becomes a date in **your own time zone**:
+
+`<%post_time:YYYY-MM-DD hh.mm.ss>` → `2024-05-10 09.30.00`
+
+| Token | Meaning | Example |
+| :--- | :--- | :--- |
+| `YYYY` / `YY` | Year | `2024` / `24` |
+| `MM` / `MMM` | Month | `05` / `MAY` |
+| `DD` | Day | `10` |
+| `hh` | Hour, 24-hour clock | `09` |
+| `h2` / `ap` | Hour, 12-hour clock / AM or PM | `09` / `AM` |
+| `mm` / `ss` | Minutes / seconds | `30` / `00` |
+
+*   Each tag uses the format written on it, so `<%post_time:YYYY-MM-DD>_<%post_time:hh.mm>` works.
+*   Characters a file name can't hold (such as `:` and `/`) are replaced with `-`, so `hh:mm` is saved as `09-30`.
+*   The preview in Settings shows the result as you type, and the tag list has both formatted tags ready to click.
+*   Patterns without a format are untouched: the plain tags still produce the same numbers as before.
+
+### Examples
+
+**Default Pattern:**
+`@<%username>-bsky-<%post_id>-<%img_num>`
+> Result: `@oh8.bsky.social-bsky-3krmccyl4722w-0.jpg`
+
+**Readable Post Date (your time zone):**
+`<%post_time:YYYY-MM-DD hh.mm>_<%handle>_<%img_num>`
+> Result: `2024-05-10 09.30_oh8_0.jpg`
+
+**Chronological Order (Download Time):**
+`<%timestamp>_<%username>_<%post_id>`
+> Result: `1550557810891_oh8.bsky.social_3krmccyl4722w.jpg`
+
+**With Display Name and Dimensions:**
+`<%display_name>-<%post_id>-<%img_num>-<%width>x<%height>`
+> Result: `Oh Eight-3krmccyl4722w-0-1920x1080.jpg`
+
+## 🚀 Installation & Usage
+
+1.  **Install:** Install the script in Tampermonkey or Violentmonkey.
+2.  **Browse:** Go to [bsky.app](https://bsky.app).
+3.  **Download:**
+    *   Hover over an image/video to see the round download button in the top-left corner.
+    *   For multi-image posts, click the download icon in the footer (next to the Bookmark/Like buttons) to grab everything at once.
+    *   On posts with quoted media, a dialog will ask which post's media you want to download.

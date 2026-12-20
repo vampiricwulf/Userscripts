@@ -1,0 +1,115 @@
+# Twitter/X Media Downloader
+
+A refined and robust userscript for downloading media from [x.com](https://x.com). This script focuses on reliability, clean UI integration, and flexible download options (formats, optional ZIP batching, and download history).
+
+## 🌟 Key Features
+
+*   **One-Click Downloads:**
+    *   **Videos:** Downloads the highest available bitrate MP4.
+    *   **Images:** Downloads the original quality image.
+*   **Intelligent Batching:** Optionally packages multiple media files from a single tweet into a `.zip` archive (off by default — enable "Package multiple files into a ZIP" in Settings). If the ZIP library can't load (blocked CDN), files download individually instead and you're told once.
+*   **GIF Downloads Your Way:** GIFs save as the original MP4 by default, or convert locally to a real **.gif** or a smaller full-color **animated .webp** with frame-accurate timing (choose in Settings; WebP conversion works in Chromium browsers and Firefox 140+, and falls back to GIF elsewhere). Conversions keep **every frame at full source resolution** — nothing is downscaled or dropped to save memory, so motion matches the original. A converted GIF gets its own colours for each frame, with no dot pattern laid over flat areas, and stores only what changes between frames. If a conversion is genuinely too large for your browser to build, or the GIF is longer than 60 seconds, it tells you, and the original MP4 is saved instead.
+*   **Duplicate Prevention:** Tracks downloaded tweet IDs. Download buttons turn **Green** if the media has already been grabbed — including on quoted videos/GIFs, which are identified the moment they appear on screen (past downloads count too). An optional Settings toggle (off by default) makes batch downloads skip already-downloaded media.
+*   **Like on Download (optional):** A Settings toggle (off by default) likes a tweet once its media has downloaded successfully. It presses X's own like button, so it works with your logged-in session and nothing extra is stored or sent. Tweets you've already liked are left alone; quoted tweets and Media-tab grid downloads are skipped unless that tweet is on screen with its own action bar.
+*   **Pick Images (optional):** A Settings toggle (off by default) makes the download button on a multi-photo tweet show the tweet's photos, all selected — click any photo to leave it out, then download just the ones you kept. Each photo keeps the file name it would have had in a full download, and only what you picked is recorded in history. If you narrow the selection, your picks always download, even with "skip already-downloaded" on. Works together with Combine Images: with both on, the same dialog offers both, and the photos you pick are the ones that get combined. A tweet with more than four photos (X allows up to 20) shows them as a grid of square thumbnails, five per row. Per-image buttons and "Download All Visible Media" are never asked, and tweets that also contain a video or GIF aren't offered the option.
+*   **Combine Images (optional):** A Settings toggle (off by default) makes the download button on a multi-photo tweet ask whether to save the photos separately or **combine them into one image**, side by side or top to bottom — for panoramas and tall artwork posted as split tiles. The dialog shows the photos numbered in the order they'll be joined, with a **Reverse the order** checkbox for posts that were uploaded bottom-first. The combined file is built in your browser from the original-quality photos (JPEG unless every source is PNG), and the tweet is recorded in history as downloaded. Per-image buttons and "Download All Visible Media" are never asked, and tweets that also contain a video or GIF aren't offered the option.
+*   **Post Info in Files (optional):** A Settings toggle (off by default) writes post info into each file it saves, so Windows File Explorer shows it in the file's properties (Properties → Details, or the same columns in Details view). It also goes into the standard photo-info fields that Mac and Linux photo tools use, in pictures and videos. Under the toggle, six dropdowns send each item to **Authors**, **Title** or **Comments**, or switch it **Off**: the poster's username (default: Authors), the tweet ID (Title), the tweet's posting time as a Unix timestamp in seconds (Comments), the same time as a local date and time in your own time zone, e.g. `2024-05-10 14:30:00` (Comments), the tweet's text with its links written out in full instead of as t.co short links (Comments), and the alt text of the pictures and videos (Comments). Items that share a field are written one per line in Comments, separated by ` · ` in Title and by `; ` in Authors; the two time items together read `1715347800 (2024-05-10 14:30:00)`; in Comments the alt text is labelled `Alt text:` (`Alt text 1:`, `Alt text 2:` … on a combined image, in the order the pictures are joined). Each field is cut at 4,000 characters, and a Comments value replaces any comment the file already carried. It covers photos (JPEG, PNG), videos (MP4 — Explorer shows the Authors field as *Contributing artists* in Properties and as the Authors column in Details view), converted WebP animations (which need Microsoft's WebP Image Extension, and Explorer shows but can't edit them), files inside a ZIP and combined images; media from a quoted tweet carries the quoted tweet's own username, ID, time and text. Files saved as .gif can't hold these fields, so they save as before. Only a small block of text is added — nothing is re-encoded — and a file the script can't edit safely is saved exactly as it came.
+*   **Open a Post from a File (optional):** A Settings toggle (off by default) adds a button above X's Grok and Chat buttons. Drop downloaded files on it, or click it to pick them, and the post each one came from opens in a new tab — worked out from the file name, the post info written into the file, or a post ID in the name.
+*   **Bulk Download:** The "Download All Visible Media" menu command downloads every pending item on screen (great on Media tabs), paced to avoid rate limits. The pause comes between tweets: the photos of one tweet (up to 20) download one after another without waiting. Each tweet is downloaded exactly once, even when a multi-photo tweet fills several Media-tab cells. Tweet details for the whole batch are fetched in a single request rather than one per item, and reused for the session instead of re-requested (nothing extra is stored) — so a big batch starts quickly and stays well clear of API limits. If X's remaining request budget won't cover the batch, you're warned before it starts. It never stops to ask questions: each tweet's own media is downloaded, and quoted-tweet media is skipped unless you enable "Include quoted-tweet media" in Settings (off by default).
+*   **Download Progress:** Large downloads show a live percentage in the corner HUD.
+*   **Retry Failures:** When a download fails, the corner HUD shows a failure count with a **↻ retry** button next to it. Retrying re-runs only the files that actually failed (not the ones that already saved); clicking the count itself dismisses it.
+*   **History Management:**
+    *   **View History:** A visual log of downloaded tweets with previews and links, plus a search box that filters by @handle, display name, tweet text, or ID, and **All / Photos / Videos + GIFs** filter chips that combine with the search. Previews open instantly — the author, text, tweet date, and media thumbnails are saved at download time, so they keep working (and export cleanly) even after a tweet is deleted. If X is rate limiting, previews show your saved copy and say when the limit resets. The list stays fast at any size by loading rows as you scroll.
+    *   **Bulk Delete:** Tick the checkbox on any rows and use **Delete Selected** to remove them (and their page buttons' green state) in one go.
+    *   **Backfill Details (optional):** A Settings toggle (off by default) fills in the missing author/text/thumbnails for entries downloaded before those were saved. It trickles one request every 1.5s while the history viewer is open, stops the moment you close it, and stands down when the API budget runs low.
+    *   **Export & Import:** Back up your download history to a JSON file and restore it later.
+*   **Diagnostics:** The "Copy Diagnostic Report" menu command copies script/browser/settings/rate-limit state to your clipboard for bug reports (no cookies or tokens are included).
+*   **Copy Share Link:** Optional button in the tweet header (next to the `···` menu) that copies the tweet URL with a configurable domain — great for sharing via fxtwitter, vxtwitter, fixupx, etc. Enable it in Settings.
+*   **Looks Like X:** The download button uses X's own icon style (a download arrow from the same family as the share icon), X's colours and hover circles, and the dialogs follow X's Light, Dim and Lights Out modes, so nothing stands out as you scroll. Miss the original neon pixel-art look? Turn on **OG Theme Mode** under Settings → Appearance; it applies instantly, in every open tab.
+*   **Refined UX:** Fixes issues present in older scripts, ensuring buttons appear reliably on Tweets, Threads, and Media tabs.
+
+## ⌨️ Keyboard shortcuts
+
+An optional Settings toggle (**Settings → Appearance → Download with keyboard shortcuts**, off by default) downloads with two-key chords instead of the mouse. Press the second key within a second of the first:
+
+| | All media | One item |
+| :--- | :--- | :--- |
+| **This post** | `d` `d` | `d` `1` … `9`, `0` |
+| **Quoted post** | `Shift`+`D` `d` | `Shift`+`D` `1` … `9`, `0` |
+
+(`Shift`+`D` `Shift`+`D` does the same as `Shift`+`D` `d`.)
+
+*   **Ask which:** `d` `Shift`+`D` does what clicking the download button does — when a post and the post it quotes both have media, you're asked which one. `d` `d` takes the post's own media without asking (on a post that only quotes media, it takes that media, as a click does).
+*   **One item:** the digits count the post's photos and videos in the order they appear, `1` being the first and `0` the tenth, and the same goes for the quoted post. A post can hold up to 20 photos: past the tenth they have no key, and you download them with their own buttons. A quoted video takes the first number its photos leave free, and that number downloads the whole quoted post, as the video's button does. The number row and the numpad both work, and Shift on the digit makes no difference.
+*   **Which post:** if you've moved to a post with the keyboard — X's own `j` / `k`, or `Tab` — the keys act on that post for as long as it's on screen, until you move the mouse over another post; otherwise they act on the post under the mouse. A post that only scrolls under a mouse you aren't moving doesn't take over. Clicking something in a post doesn't pick it, even if you press keys afterwards: only moving with the keyboard does. On a profile's Media tab that is the picture under the mouse: `d` `d` downloads its post's media. The first key picks the post: the second one acts on that post only, even if you move the mouse or the selection in between.
+*   **Left alone:** the keys do nothing while you're typing in a text box, or while X's photo viewer, the composer or one of its menus is open, or one of the script's dialogs. A key that isn't part of a chord cancels it and goes to X as usual, and X's own `g` `d` and `a` `d` still work: a `d` right after a `g` or an `a` is left to X. A button that is already downloading ignores the keys.
+*   **In the script's dialogs:** while the dialog that asks which post, or the image dialog, is open, it takes the keys itself and X gets none of them except `Esc`. In the first, `1` is this post, `2` is the quoted post and `Esc` cancels. In the image dialog, with Pick Images on, `1` … `9` and `0` pick or leave out the first ten photos and `A` selects or deselects them all; with Combine Images on, `R` reverses the order, `C` combines side by side and `V` top to bottom; `Enter` downloads and `Esc` cancels. The button that has the focus shows a ring. `Tab` and `Shift`+`Tab` move around the dialog, not the page behind it (after the last button the browser's own toolbar may take a turn). Closing a dialog leaves the page where it was.
+*   **Show the keys on the buttons:** an option that appears under the toggle, on by default. It draws each key as a small keycap on its button (`DD`, `D1`, `⇧D1` …) and in the dialogs, and lights up the keycaps of the post once its first key is down (in Windows High Contrast, in the system's highlight colour). With it on, the media buttons of the post the keys would act on (the one you picked with the keyboard, or the one under the mouse) all show, so you can read their keys. It follows your theme, OG Theme Mode included. Turn it off for a plain look: the button's tooltip still tells you its keys.
+
+## ⚙️ Configuration
+
+Open X's **More** menu in the left sidebar and choose **Download settings** (its neighbour, **Download history**, opens the history viewer) — the two entries follow the script's theme, native or OG. They are also in your Userscript Manager's menu (e.g., Violentmonkey): click the script icon and select **"Settings"**.
+
+### Share Link Button
+
+Enable the **Share Link Button** toggle to add a clipboard button to every tweet's header. When clicked, it copies the tweet URL with your chosen domain:
+
+| Domain | Purpose |
+| :--- | :--- |
+| `x.com` (default) | Standard X link |
+| `twitter.com` | Legacy Twitter link |
+| `fxtwitter.com` | Embed-friendly (Discord, etc.) |
+| `fixupx.com` | Embed-friendly alternative |
+| `vxtwitter.com` | Embed-friendly alternative |
+| `fixvx.com` | Embed-friendly alternative |
+| **Custom** | Enter any domain you want |
+
+### Filename Template System
+
+Customize the naming convention for your downloaded files (and ZIP archives) using the following tags:
+
+| Tag | Description | Example Output |
+| :--- | :--- | :--- |
+| `{user-name}` | The user's display name | `KanashiiWolf` |
+| `{user-id}` | The user's handle (@) | `kanashiiwolf` |
+| `{status-id}` | The unique Tweet ID | `1234567890987654321` |
+| `{date-time}` | Tweet date and time (UTC) | `20231231-235959` |
+| `{date-time-local}` | Tweet date and time in your own time zone | `20231231-185959` |
+| `{full-text}` | The text content of the tweet | `Hello world` |
+| `{file-type}` | Media type | `video`, `photo`, `gif` |
+| `{file-name}` | Original filename from the URL | `E8x...jpg` |
+
+#### Custom Date Formatting
+`{date-time}` is the tweet's time in UTC; `{date-time-local}` is the same moment in **your own time zone**. Both default to `YYYYMMDD-hhmmss`, and either takes a format after a colon:
+
+*   `{date-time:DD-MMM-YY hh.mm}` → `31-DEC-23 23.59`
+*   `{date-time-local:YYYY-MM-DD h2.mm ap}` → `2023-12-31 06.59 PM`
+
+| Token | Meaning | Example |
+| :--- | :--- | :--- |
+| `YYYY` / `YY` | Year | `2023` / `23` |
+| `MM` / `MMM` | Month | `12` / `DEC` |
+| `DD` | Day | `31` |
+| `hh` | Hour, 24-hour clock | `18` |
+| `h2` / `ap` | Hour, 12-hour clock / AM or PM | `06` / `PM` |
+| `mm` / `ss` | Minutes / seconds | `59` / `59` |
+
+*   Each tag uses the format written on it, so one pattern can mix them: `{date-time-local:YYYY-MM-DD}_{date-time-local:hh.mm}`.
+*   Characters a file name can't hold are swapped for look-alikes, so `hh:mm` is saved as `18：59`.
+*   The preview in Settings shows the result as you type.
+
+### Examples
+
+**Default Pattern:**
+`@{user-id}-{status-id}`
+> Result: `@kanashiiwolf-1234567890987654321.mp4`
+
+## 🚀 Usage
+
+1.  **Install:** Add to Tampermonkey/Violentmonkey.
+2.  **Browse:** Navigate to any Tweet containing media.
+3.  **Download:**
+    *   Look for the download icon in the tweet's action bar (next to Reply/Retweet/Like).
+    *   Download buttons also appear in the image expansion (lightbox) view and on profile Media-tab grids.
+    *   Click to download. For a tweet with multiple images, each is saved individually by default; enable **ZIP packaging** in Settings to bundle them into a single archive instead.
+    *   When several files save at once, your browser may ask permission to download multiple files — allow it once and it will remember for the site.
