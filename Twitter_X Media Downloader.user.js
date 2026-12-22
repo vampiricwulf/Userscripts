@@ -19,7 +19,7 @@
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @compatible   firefox
-// @version      1.4.19
+// @version      1.4.20
 // @require      https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js#sha256=acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e
 // @downloadURL  https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.user.js
 // @updateURL    https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.meta.js
@@ -222,8 +222,9 @@ const TMD = (function () {
   const RE_VIEWER_PATH = /\/status\/\d+\/(?:photo|video)\/\d+/;
 
   const WHATS_NEW = [
-    "X's new design: the download buttons, the share-link button, the Media tab buttons, the two rows under More, keyboard shortcuts and like-on-download now work there, alongside the old design.",
-    "Not yet on the new design: the button in the photo and video viewer and the drop-to-open button.",
+    "X's new design: the drop-to-open button is back, above the Grok and Chat buttons.",
+    "X's new design: a post that was on the page before its links loaded no longer misses its download buttons.",
+    "Not yet on the new design: the button in the photo and video viewer.",
   ];
 
   // ==========================================
@@ -3637,10 +3638,32 @@ const TMD = (function () {
       if (dropRef && !dropBusy && dropStateOf(dropRef) !== "idle") setDropState(dropRef, "idle", []);
       return;
     }
+    // X's new web client: the dock that holds the Grok and Chat launchers
+    if (dropRef?.isConnected && dropAnchor?.isConnected && dropRef.parentElement === dropAnchor
+      && dropAnchor.matches(DOCK_SELECTOR)) {
+      return;
+    }
     if (dropRef?.isConnected && dropAnchor?.isConnected
       && dropRef.parentElement === dropAnchor.parentElement?.parentElement
       && (dropAnchor.getAttribute("data-testid") === "GrokDrawer" || !doc.querySelector('[data-testid="GrokDrawer"]'))) {
       return;
+    }
+    const dock = doc.querySelector(DOCK_SELECTOR);
+    if (dock) {
+      dropAnchor = dock;
+      dropRef ||= createDropButton();
+      dropRef.classList.add("tmd-drop-dock");
+      if (dropRef.parentElement !== dock) dock.appendChild(dropRef);
+      dropGapObserver ||= new MutationObserver(() => syncDropGap());
+      dropGapObserver.disconnect();
+      dropGapObserver.observe(dock, { attributes: true, attributeFilter: ["data-closed", "data-open", "class", "style"], childList: true, subtree: true });
+      syncDropGap();
+      return;
+    }
+    if (dropRef) {
+      dropRef.classList.remove("tmd-drop-dock");
+      dropRef.style.bottom = "";
+      dropRef.style.display = "";
     }
     const stack = findFabStack(doc);
     if (!stack) {
@@ -3663,11 +3686,62 @@ const TMD = (function () {
   // X's margin transition ends — never on a steady-state drain.
   function syncDropGap() {
     if (!(dropEnabled && dropRef?.isConnected && dropAnchor?.isConnected)) return;
+    if (dropAnchor.matches(DOCK_SELECTOR)) {
+      syncDockSlot();
+      return;
+    }
     let px = NaN;
     try {
       px = parseFloat(getComputedStyle(dropAnchor).marginBottom);
     } catch { /* unreadable: the fallback below */ }
     dropRef.style.marginBottom = (Number.isFinite(px) && px >= 0 ? px : 12) + "px";
+  }
+
+  // X's new web client keeps its Grok and Chat launchers in one dock, a
+  // fixed layer inset from the window's edges (a live capture: `body >
+  // div[data-slot="xds-dock"]` holding one `[data-slot="xds-dock-window"]`
+  // per launcher, 52px squares 12px apart at its bottom right). The wrapper
+  // is an absolutely placed child of the dock, so it stacks in X's own layer
+  // and takes no part in the dock's layout, and it sits one gap above the
+  // topmost window: that distance is measured here, when the button is
+  // placed, when the dock changes and when the window is resized, never on a
+  // steady-state drain. Every write is made only when the value differs,
+  // since the dock's observer sees the wrapper's own style. With no room
+  // above the windows (one of them opened tall) the button is hidden.
+  const DOCK_SELECTOR = 'div[data-slot="xds-dock"]';
+  const DOCK_GAP = 12;
+  function syncDockSlot() {
+    const dock = dropAnchor;
+    const set = (prop, value) => {
+      if (dropRef.style[prop] !== value) dropRef.style[prop] = value;
+    };
+    let top = Infinity, launcher = null;
+    for (const win of dock.querySelectorAll('[data-slot="xds-dock-window"]')) {
+      const rect = win.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (rect.top < top) top = rect.top;
+      launcher ||= win.querySelector('[data-slot="xds-dock-launcher"]');
+    }
+    const box = dock.getBoundingClientRect();
+    if (top === Infinity) top = box.bottom + DOCK_GAP;
+    // The gap itself is the wrapper's bottom margin, from the stylesheet
+    const size = dropRef.firstElementChild?.offsetHeight || 52;
+    if (top - DOCK_GAP - size < box.top) {
+      set("display", "none");
+      return;
+    }
+    set("display", "");
+    set("marginBottom", "");
+    set("bottom", Math.round(box.bottom - top) + "px");
+    if (launcher) {
+      let radius = "";
+      try {
+        radius = getComputedStyle(launcher).borderTopLeftRadius;
+      } catch { /* unreadable: the stylesheet's own */ }
+      if (radius && dropRef.style.getPropertyValue("--tmd-dock-radius") !== radius) {
+        dropRef.style.setProperty("--tmd-dock-radius", radius);
+      }
+    }
   }
 
   // Watches `drawer` (only it) for the changes that can move its margin: X
@@ -3815,6 +3889,15 @@ const TMD = (function () {
         syncDropGap();
       };
       window.addEventListener("transitionend", onGapTransition, true);
+      // The new client's dock: a launcher or a window that finished moving,
+      // and a resized window
+      const onDockMove = (e) => {
+        if (!ready() || !dropAnchor?.matches(DOCK_SELECTOR)) return;
+        if (e.type !== "resize" && !(e.target?.nodeType === 1 && dropAnchor.contains(e.target) && !dropRef.contains(e.target))) return;
+        syncDropGap();
+      };
+      window.addEventListener("transitionend", onDockMove, true);
+      window.addEventListener("resize", onDockMove, { passive: true });
       window.addEventListener("transitioncancel", onGapTransition, true);
     }
     return wrap;
@@ -8174,7 +8257,7 @@ const TMD = (function () {
         // a shape findFabStack does not take
         dropButton: {
           placed: !!dropRef?.isConnected,
-          anchor: dropAnchor?.getAttribute("data-testid") || null,
+          anchor: dropAnchor?.getAttribute("data-testid") || dropAnchor?.getAttribute("data-slot") || null,
           shapeMiss: dropShapeWarned,
         },
         // The keyboard shortcuts: whether the window listener is in, and how
@@ -9945,6 +10028,13 @@ const TMD = (function () {
                 margin: 0 0 12px 0;
                 pointer-events: none;
             }
+            /* X's new web client: in its dock, flush with the launchers'
+               right edge, the distance up written inline (syncDockSlot) and
+               the gap the wrapper's own bottom margin, at
+               the launchers' size and, in the native theme, their corners */
+            .tmd-drop.tmd-drop-dock { right: 0; bottom: 0; }
+            .tmd-drop-dock .tmd-drop-btn { width: 52px; height: 52px; }
+            body:not(.tmd-og) .tmd-drop-dock .tmd-drop-btn { border-radius: var(--tmd-dock-radius, 16px); }
             /* pointer-events must be explicit (the slot and the bar are none);
                block-level, since the wrapper inherits X's line-height and an
                inline-block would grow it; border-box, since the button has no
