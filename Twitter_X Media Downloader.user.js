@@ -224,7 +224,6 @@ const TMD = (function () {
   const WHATS_NEW = [
     "X's new design: the drop-to-open button is back, above the Grok and Chat buttons.",
     "X's new design: a post that was on the page before its links loaded no longer misses its download buttons.",
-    "Not yet on the new design: the button in the photo and video viewer.",
   ];
 
   // ==========================================
