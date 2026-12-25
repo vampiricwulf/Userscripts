@@ -19,7 +19,7 @@
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @compatible   firefox
-// @version      1.4.21
+// @version      1.4.22
 // @require      https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js#sha256=acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e
 // @downloadURL  https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.user.js
 // @updateURL    https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.meta.js
@@ -224,6 +224,7 @@ const TMD = (function () {
   const WHATS_NEW = [
     "Themes: Settings → Appearance now has a Theme list. Standard (X's own look) stays the default; OG is joined by OG Revamped (dark glass), GitS inspired (blue and green) and ZPWR (pink and cyan neon).",
     "OG theme: the pixel icons are redrawn as outlines.",
+    "Themes: hovering a button no longer hides whether it is done or failed, and only OG moves its buttons on hover.",
   ];
 
   // ==========================================
@@ -9222,10 +9223,11 @@ const TMD = (function () {
                 border-radius: 0px; margin: 0;
                 box-shadow: 3px 3px 0px var(--tmd-shadow-color) !important;
             }
+            /* Hover presses the box in and leaves its colour alone: the
+               colour is the state (done, failed), which a hover fill hid */
             body.tmd-og .tmd-down.tmd-img button:hover > div {
                 transform: translate(1px, 1px) !important;
                 box-shadow: 2px 2px 0px var(--tmd-shadow-color) !important;
-                background-color: var(--tmd-accent-hover) !important;
             }
             body.tmd-og .tmd-down.tmd-img svg { width: 24px; height: 24px; margin: 4px; }
 
@@ -9980,6 +9982,9 @@ const TMD = (function () {
                 color: var(--tmd-text-btn); box-shadow: var(--tmd-glow) var(--tmd-state-fail);
             }
             .tmd-btn.danger:hover { background-color: #cc0030; box-shadow: var(--tmd-glow-lg) var(--tmd-state-fail); }
+            /* The themed looks put dark text on a danger button, which the
+               darker hover above would dim: there the hover lightens it */
+            body.tmd-og .tmd-btn.danger:hover { background-color: var(--tmd-state-fail); background-image: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)); }
             .tmd-btn.success {
                 background-color: var(--tmd-state-done); border-color: var(--tmd-state-done);
                 color: var(--tmd-icon-color); box-shadow: var(--tmd-glow) var(--tmd-state-done);
@@ -10370,6 +10375,15 @@ const TMD = (function () {
                 --tmd-page-ink: #1f5f8a;
             }
             body.tmd-og.tmd-ogr.tmd-gits.tmd-dark { --tmd-page-ink: #c8dcec; }
+            /* Only OG presses its buttons in on hover; in the themes on top of
+               it nothing moves (the in-page buttons and the drop button say
+               so in their own rules) */
+            body.tmd-og.tmd-ogr .tmd-preview-close:hover,
+            body.tmd-og.tmd-zpwr .tmd-preview-close:hover {
+                transform: none;
+                box-shadow: 3px 3px 0px var(--tmd-shadow-color);
+                background-image: linear-gradient(var(--tmd-hover), var(--tmd-hover));
+            }
             /* ---- Theme: ZPWR (body.tmd-og.tmd-zpwr) ---------------------------
                Hot pink and cyan neon on near-black: glossy boxes lit in the
                state's colour, modals with a frame that pulses from cyan to
@@ -10489,6 +10503,29 @@ const TMD = (function () {
             body.tmd-og.tmd-zpwr .tmd-tag { color: #05d9e8; border-color: #05d9e8; box-shadow: 0 0 6px rgba(5, 217, 232, 0.15); }
             body.tmd-og.tmd-zpwr .tmd-textarea, body.tmd-og.tmd-zpwr .tmd-select { border-color: #2a1a4e; color: #39ff14; }
             body.tmd-og.tmd-zpwr .tmd-notifier { box-shadow: 0 0 18px rgba(5, 217, 232, 0.4); background-image: linear-gradient(180deg, rgba(255,255,255,0.1), transparent 60%); }
+            /* ZPWR hovers: the box stays dark, its line and glyph go white and
+               the glow in the state's colour grows, so the state still shows */
+            body.tmd-og.tmd-zpwr .tmd-btn-wrap button:hover > div,
+            body.tmd-og.tmd-zpwr .tmd-share button:hover > div,
+            body.tmd-og.tmd-zpwr .tmd-down button:hover > div,
+            body.tmd-og.tmd-zpwr .tmd-down.tmd-img button:hover > div {
+              transform: none !important;
+              background-color: var(--tmd-glass) !important;
+              background-image: linear-gradient(var(--tmd-hover), var(--tmd-hover)), linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 40%, transparent 60%) !important;
+              border-color: #ffffff !important;
+              box-shadow: 0 0 14px var(--btn-color), 0 0 4px var(--btn-color) !important;
+            }
+            body.tmd-og.tmd-zpwr .tmd-down button:hover svg, body.tmd-og.tmd-zpwr .tmd-btn-wrap button:hover svg { color: #ffffff !important; fill: #ffffff !important; }
+            body.tmd-og.tmd-zpwr .tmd-share button:hover svg { color: #ffffff; fill: #ffffff; }
+            body.tmd-og.tmd-zpwr .tmd-drop-btn:hover { transform: none; border-color: #ffffff; color: #ffffff; box-shadow: 0 0 20px var(--tmd-state-down), 0 0 4px var(--tmd-state-down); }
+            body.tmd-og.tmd-zpwr .tmd-btn:hover { background-image: linear-gradient(180deg, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0.05) 40%, transparent 60%), linear-gradient(90deg, #ff5c8f, #e83ad9); box-shadow: 0 0 26px rgba(255, 42, 109, 0.75); }
+            body.tmd-og.tmd-zpwr .tmd-btn.secondary:hover { background: rgba(5, 217, 232, 0.14); color: #ffffff; box-shadow: 0 0 15px rgba(5, 217, 232, 0.5); }
+            body.tmd-og.tmd-zpwr .tmd-btn.text:hover { background: transparent; color: #05d9e8; box-shadow: none; text-shadow: 0 0 8px rgba(5, 217, 232, 0.6); }
+            body.tmd-og.tmd-zpwr .tmd-btn.danger { background: #ff073a; color: #ffffff; box-shadow: 0 0 12px rgba(255, 7, 58, 0.5); }
+            body.tmd-og.tmd-zpwr .tmd-btn.danger:hover { background: #ff3d63; box-shadow: 0 0 22px rgba(255, 7, 58, 0.8); }
+            body.tmd-og.tmd-zpwr .tmd-btn.success { background: #39ff14; color: #05050a; text-shadow: none; box-shadow: 0 0 12px rgba(57, 255, 20, 0.4); }
+            body.tmd-og.tmd-zpwr .tmd-btn.success:hover { background: #7dff63; box-shadow: 0 0 22px rgba(57, 255, 20, 0.7); }
+            body.tmd-og.tmd-zpwr .tmd-tag:hover { background-color: rgba(5, 217, 232, 0.18); color: #ffffff; border-color: #ffffff; box-shadow: 0 0 12px rgba(5, 217, 232, 0.5); }
             @media (prefers-reduced-motion: reduce) {
               body.tmd-og.tmd-zpwr .tmd-modal, body.tmd-og.tmd-zpwr .tmd-modal h3 { animation: none !important; }
             }
