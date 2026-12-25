@@ -25,7 +25,7 @@ A refined and robust userscript for downloading media from [x.com](https://x.com
     *   **Export & Import:** Back up your download history to a JSON file and restore it later.
 *   **Diagnostics:** The "Copy Diagnostic Report" menu command copies script/browser/settings/rate-limit state to your clipboard for bug reports (no cookies or tokens are included).
 *   **Copy Share Link:** Optional button in the tweet header (next to the `···` menu) that copies the tweet URL with a configurable domain — great for sharing via fxtwitter, vxtwitter, fixupx, etc. Enable it in Settings.
-*   **Looks Like X:** The download button uses X's own icon style (a download arrow from the same family as the share icon), X's colours and hover circles, and the dialogs follow X's Light, Dim and Lights Out modes, so nothing stands out as you scroll. Miss the original neon pixel-art look? Turn on **OG Theme Mode** under Settings → Appearance; it applies instantly, in every open tab.
+*   **Looks Like X:** The download button uses X's own icon style (a download arrow from the same family as the share icon), X's colours and hover circles, and the dialogs follow X's Light, Dim and Lights Out modes, so nothing stands out as you scroll. Want something louder? Pick a **Theme** under Settings → Appearance: **OG** (the original neon pixel-art look), **OG Revamped** (dark glass with thin cyan lines), **GitS inspired** (blue and green) or **ZPWR** (pink and cyan neon). It applies instantly, in every open tab.
 *   **Refined UX:** Fixes issues present in older scripts, ensuring buttons appear reliably on Tweets, Threads, and Media tabs.
 
 ## ⌨️ Keyboard shortcuts
@@ -48,7 +48,7 @@ An optional Settings toggle (**Settings → Appearance → Download with keyboar
 
 ## ⚙️ Configuration
 
-Open X's **More** menu in the left sidebar and choose **Download settings** (its neighbour, **Download history**, opens the history viewer) — the two entries follow the script's theme, native or OG. They are also in your Userscript Manager's menu (e.g., Violentmonkey): click the script icon and select **"Settings"**.
+Open X's **More** menu in the left sidebar and choose **Download settings** (its neighbour, **Download history**, opens the history viewer) — the two entries follow the script's theme. They are also in your Userscript Manager's menu (e.g., Violentmonkey): click the script icon and select **"Settings"**.
 
 ### Share Link Button
 

@@ -19,7 +19,7 @@
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @compatible   firefox
-// @version      1.4.20
+// @version      1.4.21
 // @require      https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js#sha256=acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e
 // @downloadURL  https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.user.js
 // @updateURL    https://update.greasyfork.org/scripts/560318/TwitterX%20Media%20Downloader.meta.js
@@ -114,7 +114,7 @@ const TMD = (function () {
   const MORE_ICONS = {
     settings: {
       native: "M12 16l5.7-5.7-1.41-1.42L13 12.18V2.59h-2v9.59l-3.3-3.3-1.41 1.42L12 16zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z",
-      og: "M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M7 4 H17 V10 H7 Z M9 5 H11 V9 H9 Z M7 12 H17 V20 H7 Z M9 14 H15 V16 H9 Z M9 17 H15 V18 H9 Z",
+      og: "M3 3 H17 L21 7 V21 H3 Z M5 5 V19 H19 V8 L16 5 Z M7 5 V10 H16 V5 H14 V8 H9 V5 Z M7 19 V13 H17 V19 H15 V15 H9 V19 Z",
     },
     history: {
       native: "M12 2a10 10 0 1 1 0 20a10 10 0 1 1 0-20zM12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM11 7h2v4.59l3.2 3.2-1.41 1.41L11 12.41z",
@@ -222,8 +222,8 @@ const TMD = (function () {
   const RE_VIEWER_PATH = /\/status\/\d+\/(?:photo|video)\/\d+/;
 
   const WHATS_NEW = [
-    "X's new design: the drop-to-open button is back, above the Grok and Chat buttons.",
-    "X's new design: a post that was on the page before its links loaded no longer misses its download buttons.",
+    "Themes: Settings → Appearance now has a Theme list. Standard (X's own look) stays the default; OG is joined by OG Revamped (dark glass), GitS inspired (blue and green) and ZPWR (pink and cyan neon).",
+    "OG theme: the pixel icons are redrawn as outlines.",
   ];
 
   // ==========================================
@@ -435,12 +435,30 @@ const TMD = (function () {
     document.body.classList.toggle("tmd-dim", dim);
   };
 
-  // Script theme (setting `theme`): "native" follows X's own look and is
-  // the default; "og" is the original cyberpunk theme. Both icon sets ship
-  // in every button and the whole stylesheet reads body.tmd-og, so this is
-  // a class flip — no rescan, no rebuild
+  // Script theme (setting `theme`), as [value, name in Settings]: "native"
+  // follows X's own look and is the default; "og" is the original cyberpunk
+  // theme; "ogr" is OG redrawn as dark glass with thin cyan lines; "gits" is
+  // that in blue and green, after Ghost in the Shell (1995); "zpwr" is pink and
+  // cyan neon with a pulsing frame. Both icon sets ship in
+  // every button and the whole stylesheet reads body.tmd-og, which every
+  // theme but the native one sets (the pixel icons, the monospace capitals);
+  // a theme after OG adds a class of its own (tmd-ogr, which GitS inspired also sets beside its
+  // tmd-gits; tmd-zpwr) whose rules sit on
+  // top of OG's. So this is a class flip — no rescan, no rebuild. A value
+  // that is no theme (a newer version's, in another tab) is the native one
+  const THEMES = [
+    ["native", "Standard (X's own look)"],
+    ["og", "OG (neon pixel art)"],
+    ["ogr", "OG Revamped (dark glass)"],
+    ["gits", "GitS inspired (blue and green)"],
+    ["zpwr", "ZPWR (pink and cyan neon)"],
+  ];
   const applyTheme = (name) => {
-    document.body.classList.toggle("tmd-og", name === "og");
+    const theme = THEMES.some(([value]) => value === name) ? name : "native";
+    document.body.classList.toggle("tmd-og", theme !== "native");
+    document.body.classList.toggle("tmd-ogr", theme === "ogr" || theme === "gits");
+    document.body.classList.toggle("tmd-gits", theme === "gits");
+    document.body.classList.toggle("tmd-zpwr", theme === "zpwr");
   };
 
   // DOM element builder (unified from settings/viewHistory/showWhatsNew).
@@ -3584,9 +3602,9 @@ const TMD = (function () {
             <g class="found native" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
             <g class="failed native" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></g>
             <g class="idle og" fill="currentColor"><path d="M2 3H16V11H14V5H4V15H12V17H2Z"/><path d="M5 14H11V12H10V10H8V12H6V13H5Z"/><path d="M6 7H8V9H6Z"/><path fill-rule="evenodd" d="M15 12H20L22 14V19L20 21H15L13 19V14Z M16 14H19L20 15V18L19 19H16L15 18V15Z"/><path d="M21 20L24 23L23 24L20 21Z"/></g>
-            <g class="reading og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M5 8 L8 5 H16 L19 8 V16 L16 19 H8 L5 16 Z" fill="currentColor" fill-rule="evenodd"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite" step="1"/></path><path d="M8 10 h2 v2 h-2 z M14 10 h2 v2 h-2 z" fill="currentColor" fill-rule="evenodd"/></g>
-            <g class="found og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M6 6 L7 6 L8.5 7.5 L10 6 L11 6 L11 7 L9.5 8.5 L11 10 L11 11 L10 11 L8.5 9.5 L7 11 L6 11 L6 10 L7.5 8.5 L6 7 Z M13 6 L14 6 L15.5 7.5 L17 6 L18 6 L18 7 L16.5 8.5 L18 10 L18 11 L17 11 L15.5 9.5 L14 11 L13 11 L13 10 L14.5 8.5 L13 7 Z M6 16 H7 V17 H8 V18 H16 V17 H17 V16 H18 V17 H17 V18 H16 V19 H8 V18 H7 V17 H6 Z" fill="currentColor" fill-rule="evenodd"/></g>
-            <g class="failed og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M6 8 H10 V12 H6 Z M14 8 H18 V12 H14 Z M11 14 H13 V16 H11 Z M7 18 H9 V21 H7 Z M11 18 H13 V21 H11 Z M15 18 H17 V21 H15 Z" fill="currentColor" fill-rule="evenodd"/></g>
+            <g class="reading og" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M7 3 H17 L21 7 V17 L17 21 H7 L3 17 V7 Z" opacity=".35"/><path d="M12 3 H17 L21 7 V12"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/></path></g>
+            <g class="found og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M4 7 V17 L7 20 H17 L20 17 V7 L17 4 H7 Z M8 8 H10 V11 H8 Z M14 8 H16 V11 H14 Z M7 13 H9 V15 H15 V13 H17 V17 H7 Z" fill="currentColor" fill-rule="evenodd"/></g>
+            <g class="failed og"><path d="M2 6 L6 2 H18 L22 6 V15 L19 18 V22 H5 V18 L2 15 Z M4 7 V14 L7 17 V20 H17 V17 L20 14 V7 L17 4 H7 Z M7 8 H10 V11 H7 Z M14 8 H17 V11 H14 Z M11 12 H13 V14 H11 Z M9 17 H11 V20 H9 Z M13 17 H15 V20 H13 Z" fill="currentColor" fill-rule="evenodd"/></g>
         `;
 
   // Grok's drawer (Chat's when Grok's is absent) and the slot X lifts it
@@ -8460,20 +8478,23 @@ const TMD = (function () {
       gifSelect.value = storedGifFormat ?? (legacyGifToggle ? "gif" : "mp4");
       gifSelect.onchange = () => GM_setValue("gif_format", gifSelect.value);
 
-      // Theme: the native look is the default; the toggle restores the
-      // original cyberpunk theme. Applies live and syncs across tabs
+      // Theme: the native look is the default. Applies live and syncs
+      // across tabs
       const themeLabel = createElement(
         appearanceGroup,
         "label",
-        "OG Theme Mode (the original neon pixel-art look)",
-        "tmd-label",
+        "Theme",
+        "tmd-label tmd-label-select",
       );
-      const themeInput = createElement(themeLabel, "input", "checkbox");
-      themeInput.checked = (await GM_getValue("theme", "native")) === "og";
-      themeInput.onchange = () => {
-        const name = themeInput.checked ? "og" : "native";
-        GM_setValue("theme", name);
-        applyTheme(name);
+      const themeSelect = createElement(themeLabel, "select", "", "tmd-select");
+      for (const [value, text] of THEMES) {
+        createElement(themeSelect, "option", text).value = value;
+      }
+      const storedTheme = await GM_getValue("theme", "native");
+      themeSelect.value = THEMES.some(([value]) => value === storedTheme) ? storedTheme : "native";
+      themeSelect.onchange = () => {
+        GM_setValue("theme", themeSelect.value);
+        applyTheme(themeSelect.value);
       };
 
       // Share Link Button setting (toggle plus its domain picker)
@@ -10174,6 +10195,303 @@ const TMD = (function () {
             .tmd-wn-list { list-style: none; padding: 0; margin: 0; font-size: 13px; line-height: 1.5; opacity: 0.9; }
             .tmd-wn-list li { margin-bottom: 8px; display: flex; gap: 8px; }
             .tmd-wn-list li:before { content: var(--tmd-bullet); color: var(--tmd-accent); font-weight: bold; }
+            /* ---- Theme: OG Revamped (body.tmd-og.tmd-ogr) ---------------------
+               OG redrawn as dark glass: a black-teal ground, thin cyan lines,
+               amber for what needs attention, green for done. It keeps OG's
+               pixel icons and monospace capitals and replaces OG's neon
+               fills, 2px borders and hard shadows, so every rule here
+               outranks the OG rule it answers by its extra class. Dark only:
+               one token block serves every display mode (the selector list
+               outranks OG's dark block). --tmd-glass backs the in-page
+               buttons, which sit on X's own background; --tmd-page-ink is
+               text on that background (the More rows), the one value that
+               follows the display mode */
+            body.tmd-og.tmd-ogr, body.tmd-og.tmd-ogr.tmd-dark {
+                --tmd-bg: #061417;
+                --tmd-bg-modal: rgba(5, 18, 21, 0.95);
+                --tmd-glass: rgba(4, 16, 19, 0.86);
+                --tmd-text: #c4eef2;
+                --tmd-text-2: #6fa9b0;
+                --tmd-border: #23909f;
+                --tmd-border-ctl: #1c6f7b;
+                --tmd-border-w: 1px;
+                --tmd-hover: rgba(79, 214, 230, 0.14);
+                --tmd-accent: #ffb000;
+                --tmd-accent-hover: #ffc640;
+                --tmd-accent-bg: rgba(255, 176, 0, 0.12);
+                --tmd-text-btn: #061417;
+                --tmd-btn-bg: rgba(255, 176, 0, 0.10);
+                --tmd-btn-bg-hover: rgba(255, 176, 0, 0.24);
+                --tmd-btn-fg: #ffb000;
+                --tmd-btn-border: #ffb000;
+                --tmd-btn2-fg: #4fd6e6;
+                --tmd-btn2-border: #23909f;
+                --tmd-overlay: rgba(1, 8, 10, 0.72);
+                --tmd-shadow: 0 0 0 1px rgba(79, 214, 230, 0.10), 0 14px 44px rgba(0, 0, 0, 0.65);
+                --tmd-surface: rgba(79, 214, 230, 0.05);
+                --tmd-surface-soft: rgba(79, 214, 230, 0.03);
+                --tmd-input-bg: rgba(0, 0, 0, 0.35);
+                --tmd-radius: 2px;
+                --tmd-radius-card: 2px;
+                --tmd-radius-ctl: 2px;
+                --tmd-radius-pill: 2px;
+                --tmd-font: "Share Tech Mono", Consolas, "Lucida Console", Monaco, monospace;
+                --tmd-font-head: "Chakra Petch", "Share Tech Mono", Consolas, "Lucida Console", Monaco, monospace;
+                --tmd-glow-sm: 0 0 4px;
+                --tmd-glow: 0 0 8px;
+                --tmd-glow-lg: 0 0 14px;
+                --tmd-h3-shadow: none;
+                --tmd-row-border: solid;
+                --tmd-hud-border: 1px;
+                --tmd-hud-active: #4fd6e6;
+                --tmd-hud-done: #5dff9b;
+                --tmd-hud-fail: #ff5a6a;
+                --tmd-state-down: #4fd6e6;
+                --tmd-state-done: #5dff9b;
+                --tmd-state-done-hover: #8affb6;
+                --tmd-state-load: #ffb000;
+                --tmd-state-fail: #ff5a6a;
+                --tmd-state-share: #8fd3dc;
+                --tmd-icon-color: #061417;
+                --tmd-shadow-color: rgba(0, 0, 0, 0.6);
+                --tmd-page-ink: #0a6573;
+            }
+            body.tmd-og.tmd-ogr.tmd-dark { --tmd-page-ink: #c4eef2; }
+            /* In-page buttons: a glass box whose 1px line and glyph take the
+               state's colour; hover adds a tint and a faint glow, no shift */
+            body.tmd-og.tmd-ogr .tmd-btn-wrap button > div,
+            body.tmd-og.tmd-ogr .tmd-share button > div,
+            body.tmd-og.tmd-ogr .tmd-down button > div {
+                background-color: var(--tmd-glass) !important;
+                border: 1px solid var(--btn-color) !important;
+                border-radius: 2px !important;
+                box-shadow: none !important;
+                color: var(--btn-color) !important;
+                transition: background-image 0.15s, box-shadow 0.15s !important;
+            }
+            body.tmd-og.tmd-ogr .tmd-btn-wrap button:hover > div,
+            body.tmd-og.tmd-ogr .tmd-share button:hover > div,
+            body.tmd-og.tmd-ogr .tmd-down button:hover > div,
+            body.tmd-og.tmd-ogr .tmd-down.tmd-img button:hover > div {
+                transform: none !important;
+                background-color: var(--tmd-glass) !important;
+                background-image: linear-gradient(var(--tmd-hover), var(--tmd-hover)) !important;
+                box-shadow: var(--tmd-glow-sm) var(--btn-color) !important;
+            }
+            body.tmd-og.tmd-ogr .tmd-down svg, body.tmd-og.tmd-ogr .tmd-btn-wrap svg {
+                color: var(--btn-color) !important;
+                fill: var(--btn-color) !important;
+            }
+            body.tmd-og.tmd-ogr .tmd-down.tmd-img > button > div { box-shadow: none !important; }
+            /* The share-link button: the line glyph, not OG's emoji */
+            body.tmd-og.tmd-ogr .tmd-share.copy span.copy, body.tmd-og.tmd-ogr .tmd-share.copied span.copied { display: none; }
+            body.tmd-og.tmd-ogr .tmd-share svg { display: block; color: var(--btn-color); fill: var(--btn-color); }
+            /* Keycaps: a thin line box */
+            body.tmd-og.tmd-ogr.tmd-keys .tmd-down[data-tmd-key]::after,
+            body.tmd-og.tmd-ogr.tmd-keys .tmd-modal [data-tmd-key]::after,
+            body.tmd-og.tmd-ogr.tmd-keys [data-testid="testCondensedMedia"] .tmd-down.tmd-img[data-tmd-key]::after {
+                border: 1px solid var(--tmd-border); border-radius: 2px;
+                box-shadow: none;
+            }
+            body.tmd-og.tmd-ogr .tmd-key-panel kbd { border: 1px solid var(--tmd-border); border-radius: 2px; box-shadow: none; }
+            /* The More rows: the glass box around the glyph; the label sits on
+               X's own menu, so it takes the page ink */
+            body.tmd-og.tmd-ogr .tmd-more-item svg {
+                background-color: var(--tmd-glass);
+                border: 1px solid var(--tmd-state-down);
+                border-radius: 2px;
+                box-shadow: none;
+                color: var(--tmd-state-down) !important;
+                fill: var(--tmd-state-down) !important;
+            }
+            body.tmd-og.tmd-ogr .tmd-more-item .tmd-more-label,
+            body.tmd-og.tmd-ogr .tmd-more-item [dir] { color: var(--tmd-page-ink) !important; }
+            /* The drop button: the same glass box; a dragged file lights it in
+               the accent */
+            body.tmd-og.tmd-ogr .tmd-drop-btn {
+                border-radius: 2px;
+                background: var(--tmd-glass);
+                border: 1px solid var(--tmd-state-down);
+                box-shadow: none;
+                color: var(--tmd-state-down);
+                transition: background-image 0.15s, box-shadow 0.15s, border-color 0.15s, color 0.15s;
+            }
+            body.tmd-og.tmd-ogr .tmd-drop-btn:hover { transform: none; background-image: linear-gradient(var(--tmd-hover), var(--tmd-hover)); box-shadow: var(--tmd-glow-sm) var(--tmd-state-down); }
+            body.tmd-og.tmd-ogr .tmd-drop.armed .tmd-drop-btn { border-color: var(--tmd-accent); color: var(--tmd-accent); box-shadow: var(--tmd-glow) var(--tmd-accent); }
+            body.tmd-og.tmd-ogr .tmd-drop.over .tmd-drop-btn {
+                background: var(--tmd-glass);
+                background-image: linear-gradient(var(--tmd-accent-bg), var(--tmd-accent-bg));
+                border-color: var(--tmd-accent); color: var(--tmd-accent);
+                box-shadow: var(--tmd-glow-lg) var(--tmd-accent);
+            }
+            body.tmd-og.tmd-ogr .tmd-drop.reading .tmd-drop-btn { background: var(--tmd-glass); border-color: var(--tmd-state-load); color: var(--tmd-state-load); }
+            body.tmd-og.tmd-ogr .tmd-drop.found .tmd-drop-btn { background: var(--tmd-glass); border-color: var(--tmd-state-done); color: var(--tmd-state-done); }
+            body.tmd-og.tmd-ogr .tmd-drop.failed .tmd-drop-btn { background: var(--tmd-glass); border-color: var(--tmd-state-fail); color: var(--tmd-state-fail); }
+            body.tmd-og.tmd-ogr .tmd-modal h3, body.tmd-og.tmd-ogr .tmd-section-title { font-family: var(--tmd-font-head); }
+            /* ---- Theme: GitS inspired (body.tmd-og.tmd-ogr.tmd-gits) -----------
+               OG Revamped's glass and thin lines in another palette, after
+               the soft blue and green of Ghost in the Shell (1995): cool
+               blue-grey for frames, text and idle buttons, phosphor green
+               for what is live or done, amber only while loading, red for a
+               failure. Tokens only; every rule is OG Revamped's */
+            body.tmd-og.tmd-ogr.tmd-gits, body.tmd-og.tmd-ogr.tmd-gits.tmd-dark {
+                --tmd-bg: #050b12;
+                --tmd-bg-modal: rgba(5, 11, 18, 0.96);
+                --tmd-glass: rgba(3, 9, 15, 0.88);
+                --tmd-text: #c8dcec;
+                --tmd-text-2: #6f8ca6;
+                --tmd-border: #2f6f9c;
+                --tmd-border-ctl: #24557a;
+                --tmd-hover: rgba(90, 170, 230, 0.14);
+                --tmd-accent: #5dff9b;
+                --tmd-accent-hover: #a5ffc8;
+                --tmd-accent-bg: rgba(93, 255, 155, 0.12);
+                --tmd-text-btn: #050b12;
+                --tmd-btn-bg: rgba(93, 255, 155, 0.10);
+                --tmd-btn-bg-hover: rgba(93, 255, 155, 0.24);
+                --tmd-btn-fg: #5dff9b;
+                --tmd-btn-border: #5dff9b;
+                --tmd-btn2-fg: #7fc4f0;
+                --tmd-btn2-border: #2f6f9c;
+                --tmd-overlay: rgba(1, 5, 10, 0.78);
+                --tmd-shadow: 0 0 0 1px rgba(90, 170, 230, 0.10), 0 14px 44px rgba(0, 0, 0, 0.7);
+                --tmd-surface: rgba(90, 170, 230, 0.05);
+                --tmd-surface-soft: rgba(90, 170, 230, 0.03);
+                --tmd-hud-active: #7fc4f0;
+                --tmd-hud-done: #5dff9b;
+                --tmd-hud-fail: #ff5a4d;
+                --tmd-state-down: #7fc4f0;
+                --tmd-state-done: #5dff9b;
+                --tmd-state-done-hover: #a5ffc8;
+                --tmd-state-load: #ffb000;
+                --tmd-state-fail: #ff5a4d;
+                --tmd-state-share: #6f8ca6;
+                --tmd-icon-color: #050b12;
+                --tmd-page-ink: #1f5f8a;
+            }
+            body.tmd-og.tmd-ogr.tmd-gits.tmd-dark { --tmd-page-ink: #c8dcec; }
+            /* ---- Theme: ZPWR (body.tmd-og.tmd-zpwr) ---------------------------
+               Hot pink and cyan neon on near-black: glossy boxes lit in the
+               state's colour, modals with a frame that pulses from cyan to
+               pink over scanlines and a faint grid, a shimmering title.
+               Like OG Revamped it sits on top of OG (pixel icons,
+               monospace capitals), is dark only, and outranks the OG rule
+               it answers by its extra class */
+            body.tmd-og.tmd-zpwr, body.tmd-og.tmd-zpwr.tmd-dark {
+              --tmd-bg: #0d0d1a;
+              --tmd-bg-modal: rgba(13, 13, 26, 0.96);
+              --tmd-glass: #0a0a14;
+              --tmd-text: #e0f0ff;
+              --tmd-text-2: #7a8ba8;
+              --tmd-border: #05d9e8;
+              --tmd-border-ctl: #1a1a3e;
+              --tmd-border-w: 1px;
+              --tmd-hover: rgba(5, 217, 232, 0.15);
+              --tmd-accent: #ff2a6d;
+              --tmd-accent-hover: #ff6b9d;
+              --tmd-accent-bg: rgba(255, 42, 109, 0.15);
+              --tmd-text-btn: #ffffff;
+              --tmd-btn-bg: #ff2a6d;
+              --tmd-btn-bg-hover: #ff6b9d;
+              --tmd-btn-fg: #ffffff;
+              --tmd-btn-border: #ff2a6d;
+              --tmd-btn2-fg: #05d9e8;
+              --tmd-btn2-border: #05d9e8;
+              --tmd-overlay: rgba(5, 5, 10, 0.8);
+              --tmd-shadow: 0 0 40px rgba(5, 217, 232, 0.4);
+              --tmd-surface: rgba(5, 217, 232, 0.04);
+              --tmd-surface-soft: rgba(5, 217, 232, 0.02);
+              --tmd-input-bg: #05050a;
+              --tmd-radius: 2px; --tmd-radius-card: 2px; --tmd-radius-ctl: 2px; --tmd-radius-pill: 2px;
+              --tmd-font: "Share Tech Mono", "SF Mono", "Fira Code", Consolas, monospace;
+              --tmd-font-head: Orbitron, "Share Tech Mono", Consolas, monospace;
+              --tmd-tracking: 1.2px;
+              --tmd-glow-sm: 0 0 8px; --tmd-glow: 0 0 15px; --tmd-glow-lg: 0 0 28px;
+              --tmd-h3-shadow: none;
+              --tmd-bullet: "//";
+              --tmd-row-border: solid;
+              --tmd-hud-border: 1px;
+              --tmd-hud-active: #05d9e8; --tmd-hud-done: #39ff14; --tmd-hud-fail: #ff073a;
+              --tmd-state-down: #05d9e8;
+              --tmd-state-done: #39ff14;
+              --tmd-state-done-hover: #7dff63;
+              --tmd-state-load: #ff2a6d;
+              --tmd-state-fail: #ff073a;
+              --tmd-state-share: #d300c5;
+              --tmd-icon-color: #05050a;
+              --tmd-shadow-color: rgba(0, 0, 0, 0.6);
+              --tmd-page-ink: #0891b2;
+            }
+            body.tmd-og.tmd-zpwr.tmd-dark { --tmd-page-ink: #e0f0ff; }
+            @keyframes tmd-zpwr-frame {
+              0%, 100% { box-shadow: 0 0 20px rgba(5, 217, 232, 0.4), 0 0 4px rgba(5, 217, 232, 0.4); border-color: #05d9e8; }
+              50% { box-shadow: 0 0 40px rgba(5, 217, 232, 0.4), 0 0 12px rgba(211, 0, 197, 0.3); border-color: #ff2a6d; }
+            }
+            @keyframes tmd-zpwr-shimmer { 0% { background-position: 0% 0%; } 100% { background-position: 300% 0%; } }
+            /* In-page buttons: a dark box with a neon line and glow in the state's colour */
+            body.tmd-og.tmd-zpwr .tmd-btn-wrap button > div, body.tmd-og.tmd-zpwr .tmd-share button > div, body.tmd-og.tmd-zpwr .tmd-down button > div {
+              background-color: var(--tmd-glass) !important;
+              background-image: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 40%, transparent 60%) !important;
+              border: 1px solid var(--btn-color) !important; border-radius: 2px !important;
+              box-shadow: 0 0 8px var(--btn-color), inset 0 0 6px rgba(255,255,255,0.05) !important;
+              color: var(--btn-color) !important;
+            }
+            body.tmd-og.tmd-zpwr .tmd-down svg, body.tmd-og.tmd-zpwr .tmd-btn-wrap svg { color: var(--btn-color) !important; fill: var(--btn-color) !important; filter: drop-shadow(0 0 3px var(--btn-color)) !important; }
+            body.tmd-og.tmd-zpwr .tmd-share.copy span.copy, body.tmd-og.tmd-zpwr .tmd-share.copied span.copied { display: none; }
+            body.tmd-og.tmd-zpwr .tmd-share svg { display: block; color: var(--btn-color); fill: var(--btn-color); }
+            body.tmd-og.tmd-zpwr.tmd-keys .tmd-down[data-tmd-key]::after, body.tmd-og.tmd-zpwr.tmd-keys .tmd-modal [data-tmd-key]::after {
+              border: 1px solid var(--tmd-accent); border-radius: 2px; box-shadow: 0 0 6px var(--tmd-accent-bg); color: var(--tmd-accent-hover); background: var(--tmd-input-bg);
+            }
+            body.tmd-og.tmd-zpwr .tmd-key-panel kbd {
+              border: 1px solid var(--tmd-accent); border-radius: 2px; box-shadow: 0 0 6px var(--tmd-accent-bg); color: var(--tmd-accent-hover); background: var(--tmd-input-bg);
+            }
+            body.tmd-og.tmd-zpwr .tmd-drop-btn {
+              border-radius: 2px; background: var(--tmd-glass);
+              background-image: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.02) 40%, transparent 60%);
+              border: 1px solid var(--tmd-state-down); box-shadow: 0 0 12px var(--tmd-state-down); color: var(--tmd-state-down);
+            }
+            body.tmd-og.tmd-zpwr .tmd-drop.armed .tmd-drop-btn, body.tmd-og.tmd-zpwr .tmd-drop.over .tmd-drop-btn { background-color: var(--tmd-glass); border-color: var(--tmd-accent); color: var(--tmd-accent); box-shadow: 0 0 22px var(--tmd-accent); }
+            body.tmd-og.tmd-zpwr .tmd-drop.over .tmd-drop-btn { background-color: #2a0a1c; }
+            body.tmd-og.tmd-zpwr .tmd-drop.reading .tmd-drop-btn { background-color: var(--tmd-glass); border-color: #d300c5; color: #d300c5; box-shadow: 0 0 12px #d300c5; }
+            body.tmd-og.tmd-zpwr .tmd-drop.found .tmd-drop-btn { background-color: var(--tmd-glass); border-color: var(--tmd-state-done); color: var(--tmd-state-done); box-shadow: 0 0 12px var(--tmd-state-done); }
+            body.tmd-og.tmd-zpwr .tmd-drop.failed .tmd-drop-btn { background-color: var(--tmd-glass); border-color: var(--tmd-state-fail); color: var(--tmd-state-fail); box-shadow: 0 0 12px var(--tmd-state-fail); }
+            /* Modals: the glossy card with a pulsing neon frame, scanlines and a grid */
+            body.tmd-og.tmd-zpwr .tmd-modal {
+              background-color: #0d0d1a;
+              background-image:
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(5, 217, 232, 0.03) 2px, rgba(5, 217, 232, 0.03) 4px),
+                linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 30%, transparent 50%),
+                radial-gradient(ellipse at 85% 10%, rgba(211, 0, 197, 0.14) 0%, transparent 55%),
+                radial-gradient(ellipse at 10% 90%, rgba(255, 42, 109, 0.10) 0%, transparent 50%),
+                linear-gradient(rgba(5, 217, 232, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(5, 217, 232, 0.04) 1px, transparent 1px);
+              background-size: auto, auto, auto, auto, 26px 26px, 26px 26px;
+              border: 1px solid #05d9e8;
+              animation: tmd-zpwr-frame 2.5s ease-in-out infinite !important;
+            }
+            body.tmd-og.tmd-zpwr .tmd-modal h3 {
+              font-family: var(--tmd-font-head); font-weight: 900; letter-spacing: 3px;
+              background: linear-gradient(90deg, #05d9e8, #fff, #ff2a6d, #05d9e8); background-size: 300% 100%;
+              -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+              filter: drop-shadow(0 0 8px rgba(5, 217, 232, 0.4));
+              animation: tmd-zpwr-shimmer 6s linear infinite;
+            }
+            body.tmd-og.tmd-zpwr .tmd-modal h3::before { content: ">_ "; }
+            body.tmd-og.tmd-zpwr .tmd-section { border-color: #1a1a3e; background: rgba(5, 5, 10, 0.55); box-shadow: inset 0 1px 0 rgba(5, 217, 232, 0.08); }
+            body.tmd-og.tmd-zpwr .tmd-section-title { font-family: var(--tmd-font-head); color: #05d9e8; letter-spacing: 2px; text-shadow: 0 0 8px rgba(5, 217, 232, 0.4); }
+            body.tmd-og.tmd-zpwr .tmd-section-title::before { content: "// "; color: #ff2a6d; }
+            body.tmd-og.tmd-zpwr .tmd-btn {
+              background-image: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 40%, transparent 60%), linear-gradient(90deg, #ff2a6d, #d300c5);
+              border-color: transparent; box-shadow: 0 0 18px rgba(255, 42, 109, 0.5); text-shadow: 0 0 6px rgba(255,255,255,0.5);
+            }
+            body.tmd-og.tmd-zpwr .tmd-btn.secondary { background: transparent; box-shadow: 0 0 8px rgba(5, 217, 232, 0.15); text-shadow: none; }
+            body.tmd-og.tmd-zpwr .tmd-btn.text { background: transparent; box-shadow: none; text-shadow: none; }
+            body.tmd-og.tmd-zpwr .tmd-tag { color: #05d9e8; border-color: #05d9e8; box-shadow: 0 0 6px rgba(5, 217, 232, 0.15); }
+            body.tmd-og.tmd-zpwr .tmd-textarea, body.tmd-og.tmd-zpwr .tmd-select { border-color: #2a1a4e; color: #39ff14; }
+            body.tmd-og.tmd-zpwr .tmd-notifier { box-shadow: 0 0 18px rgba(5, 217, 232, 0.4); background-image: linear-gradient(180deg, rgba(255,255,255,0.1), transparent 60%); }
+            @media (prefers-reduced-motion: reduce) {
+              body.tmd-og.tmd-zpwr .tmd-modal, body.tmd-og.tmd-zpwr .tmd-modal h3 { animation: none !important; }
+            }
         `,
 
     // Download button glyphs. Both sets ship in every button and the theme
@@ -10182,16 +10500,16 @@ const TMD = (function () {
     // the tray (the tray path is X's verbatim, so the two sit as a pair in
     // the action bar), a check or cross in the same stroke weight for the
     // done/failed states, and X's ring spinner while downloading.
-    // OG: the pixel-art floppy disk / X-eyes smile / octagon / skull
+    // OG: pixel-art outlines — floppy disk / smiling face / octagon / skull
     svg: `
             <g class="download native"><path d="M12 16l5.7-5.7-1.41-1.42L13 12.18V2.59h-2v9.59l-3.3-3.3-1.41 1.42L12 16zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"/></g>
             <g class="completed native"><path d="M21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2zM10 13.4L4.8 8.2l1.42-1.42L10 10.56l7.78-7.78 1.42 1.42L10 13.4z"/></g>
             <g class="loading native" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8.5" stroke-width="2.5" opacity=".25"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke-width="2.5" stroke-linecap="round"/></g>
             <g class="failed native"><path d="M21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2zM10.59 8.5L7.05 4.96l1.41-1.42L12 7.09l3.54-3.55 1.41 1.42L13.41 8.5l3.54 3.54-1.41 1.42L12 9.91l-3.54 3.55-1.41-1.42L10.59 8.5z"/></g>
-            <g class="download og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M7 4 H17 V10 H7 Z M9 5 H11 V9 H9 Z M7 12 H17 V20 H7 Z M9 14 H15 V16 H9 Z M9 17 H15 V18 H9 Z" fill="currentColor" fill-rule="evenodd"/></g>
-            <g class="completed og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M6 6 L7 6 L8.5 7.5 L10 6 L11 6 L11 7 L9.5 8.5 L11 10 L11 11 L10 11 L8.5 9.5 L7 11 L6 11 L6 10 L7.5 8.5 L6 7 Z M13 6 L14 6 L15.5 7.5 L17 6 L18 6 L18 7 L16.5 8.5 L18 10 L18 11 L17 11 L15.5 9.5 L14 11 L13 11 L13 10 L14.5 8.5 L13 7 Z M6 16 H7 V17 H8 V18 H16 V17 H17 V16 H18 V17 H17 V18 H16 V19 H8 V18 H7 V17 H6 Z" fill="currentColor" fill-rule="evenodd"/></g>
-            <g class="loading og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M5 8 L8 5 H16 L19 8 V16 L16 19 H8 L5 16 Z" fill="currentColor" fill-rule="evenodd"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite" step="1"/></path><path d="M8 10 h2 v2 h-2 z M14 10 h2 v2 h-2 z" fill="currentColor" fill-rule="evenodd"/></g>
-            <g class="failed og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M6 8 H10 V12 H6 Z M14 8 H18 V12 H14 Z M11 14 H13 V16 H11 Z M7 18 H9 V21 H7 Z M11 18 H13 V21 H11 Z M15 18 H17 V21 H15 Z" fill="currentColor" fill-rule="evenodd"/></g>
+            <g class="download og"><path d="M3 3 H17 L21 7 V21 H3 Z M5 5 V19 H19 V8 L16 5 Z M7 5 V10 H16 V5 H14 V8 H9 V5 Z M7 19 V13 H17 V19 H15 V15 H9 V19 Z" fill="currentColor" fill-rule="evenodd"/></g>
+            <g class="completed og"><path d="M2 6 L6 2 H18 L22 6 V18 L18 22 H6 L2 18 Z M4 7 V17 L7 20 H17 L20 17 V7 L17 4 H7 Z M8 8 H10 V11 H8 Z M14 8 H16 V11 H14 Z M7 13 H9 V15 H15 V13 H17 V17 H7 Z" fill="currentColor" fill-rule="evenodd"/></g>
+            <g class="loading og" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M7 3 H17 L21 7 V17 L17 21 H7 L3 17 V7 Z" opacity=".35"/><path d="M12 3 H17 L21 7 V12"/></g>
+            <g class="failed og"><path d="M2 6 L6 2 H18 L22 6 V15 L19 18 V22 H5 V18 L2 15 Z M4 7 V14 L7 17 V20 H17 V17 L20 14 V7 L17 4 H7 Z M7 8 H10 V11 H7 Z M14 8 H17 V11 H14 Z M11 12 H13 V14 H11 Z M9 17 H11 V20 H9 Z M13 17 H15 V20 H13 Z" fill="currentColor" fill-rule="evenodd"/></g>
         `,
     // Share-link button glyphs (native theme; OG shows the emoji spans
     // instead): X's link icon, and a check once copied
